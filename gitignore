@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+*.egg-info/
+dist/
+build/
+downloads/
+.idea/
+.vscode/
+*.DS_Store
+.claude/
+.claude/
