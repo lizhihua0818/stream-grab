@@ -582,7 +582,7 @@
                 if (!res.ok) { showError(data.error || "获取信息失败"); return; }
                 displayResult(data);
             } catch (e) {
-                showError("网络请求失败: " + e.message);
+                showError(friendlyError("网络请求失败: " + e.message));
             } finally {
                 showLoading(false);
             }
@@ -713,7 +713,7 @@
                 a.remove();
                 URL.revokeObjectURL(a.href);
             })
-            .catch(e => { showError(e.message); })
+            .catch(e => { showError(friendlyError(e.message)); })
             .finally(() => {
                 btn.disabled = false;
                 btn.textContent = "下载选中格式";
@@ -727,6 +727,14 @@
             const s = Math.floor(seconds % 60);
             if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
             return `${m}:${String(s).padStart(2, "0")}`;
+        }
+
+        function friendlyError(msg) {
+            const m = (msg || "").toLowerCase();
+            if (m.includes("failed to fetch") || m.includes("networkerror")) return "无法连接到服务器，请检查网络连接";
+            if (m.includes("timeout")) return "请求超时，请检查网络后重试";
+            if (m.includes("network")) return "网络异常，请检查网络连接";
+            return msg;
         }
 
         function showLoading(show) {

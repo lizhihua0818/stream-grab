@@ -38,6 +38,43 @@ def _save_cookies(cookies_b64):
     return tmp.name
 
 
+def _friendly_error(error_msg):
+    """Map raw yt-dlp/network errors to user-friendly Chinese messages."""
+    msg = error_msg.lower() if error_msg else ""
+
+    if "private" in msg:
+        return "该视频为私密内容，无法访问"
+    if "sign in" in msg or "bot" in msg or "login" in msg:
+        return "需要登录验证才能访问此内容，请上传 Cookies 后重试"
+    if "not available" in msg or "video unavailable" in msg:
+        return "视频不可用，可能已被删除或设置了访问限制"
+    if "http error 403" in msg:
+        return "服务器拒绝访问（403），可能需要登录或该内容有区域限制"
+    if "http error 404" in msg:
+        return "页面不存在（404），请检查链接是否正确"
+    if "http error 429" in msg or "too many requests" in msg:
+        return "请求过于频繁，请稍后再试"
+    if "incomplete youtube id" in msg or "invalid url" in msg or "unsupported url" in msg:
+        return "链接格式不正确，请检查后重试"
+    if "unable to download webpage" in msg or "no video formats" in msg:
+        return "无法获取视频信息，请检查链接是否正确或网络是否正常"
+    if "format not available" in msg or "requested format" in msg:
+        return "所选清晰度/格式暂不可用，请尝试其他格式"
+    if "timed out" in msg or "timeout" in msg or "connection" in msg or "errno" in msg:
+        return "网络连接失败，请检查网络后重试"
+    if "age" in msg or "age_limit" in msg or "age restricted" in msg:
+        return "该视频含有年龄限制，需要登录验证"
+    if "copyright" in msg:
+        return "该视频因版权原因无法下载"
+    if "geo" in msg or "region" in msg or "country" in msg:
+        return "该视频存在地区限制，当前地区无法访问"
+
+    # Trim overly long raw errors
+    if len(error_msg) > 120:
+        return f"操作失败：{error_msg[:120]}…"
+    return f"操作失败：{error_msg}"
+
+
 def _try_extract(url, download=False, extra_opts=None, cookiefile=None):
     """Try to extract info. If Cloudflare 403, retry with impersonation."""
     base_opts = {
@@ -144,7 +181,7 @@ def video_info():
         )
 
     except Exception as e:
-        return jsonify({"error": f"获取视频信息失败: {str(e)}"}), 500
+        return jsonify({"error": _friendly_error(str(e))}), 500
     finally:
         if cookiefile:
             os.unlink(cookiefile)
@@ -200,7 +237,7 @@ def download():
     except Exception as e:
         import shutil
         shutil.rmtree(output_dir, ignore_errors=True)
-        return jsonify({"error": f"下载失败: {str(e)}"}), 500
+        return jsonify({"error": _friendly_error(str(e))}), 500
     finally:
         if cookiefile:
             os.unlink(cookiefile)
